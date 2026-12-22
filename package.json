@@ -1,0 +1,19 @@
+{
+  "name": "magpie-protocol",
+  "version": "1.0.0",
+  "description": "A turn-based squad tactics game with opportunity fire, seen from above.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve",
+    "test": "node --test \"test/*.test.js\"",
+    "sim": "node test/sim.js"
+  },
+  "devDependencies": {
+    "@fontsource/barlow": "5.3.1",
+    "@fontsource/barlow-condensed": "5.3.1",
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}
