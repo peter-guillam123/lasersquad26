@@ -2,7 +2,7 @@
 name: Deploy to GitHub Pages
 on:
   push:
-    branches: ["claude/adoring-hopper-fy0e5b", "main"]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
