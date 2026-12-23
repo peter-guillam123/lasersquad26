@@ -65,15 +65,3 @@ for (const M of MISSIONS) for (const tier of [0, 1, 2]) test(`${M.id} can be won
   assert.ok(wins, 'the auto-player never won');
 });
 
-test('the guided mission always demonstrates opportunity fire, and nobody in the crew gets hurt by it', () => {
-  for (let seed = 1; seed <= 40; seed++) {
-    const { G } = newGame({ mission: 'cold', tier: 0, seed: seed * 77 }); G.flags.coach = true;
-    const go = (id, x, y) => { const u = G.units.find((q) => q.id === id); for (let k = 0; k < 5 && (u.x !== x || u.y !== y); k++) act(G, { type: 'move', unit: id, x, y }); };
-    const h = G.units.find((u) => u.kind === 'guard' && u.home[0] === 12 && u.home[1] === 14);
-    go('secret', 12, 15); assert.ok(act(G, { type: 'melee', unit: 'secret', at: h.id }).ok); go('gold', 9, 15);
-    G.flags.visitor = true; const { ev } = act(G, { type: 'end' });
-    assert.ok(ev.some((e) => e.t === 'opp'), `seed ${seed}: no opportunity fire`);
-    assert.ok(!ev.some((e) => e.t === 'hurt' && G.units.find((u) => u.id === e.id)?.side === 'P'), `seed ${seed}: crew hurt`);
-    assert.ok(!G.alarm);
-  }
-});

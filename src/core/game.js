@@ -8,12 +8,12 @@ import { foePhase } from './ai.js';
 const { idx, tile, unitAt, active, dist, cheb, rnd, roll } = R;
 
 // --- setup --------------------------------------------------------------------
-export function newGame({ mission, tier = 1, loadout = {}, drop = 0, seed = (Math.random() * 2 ** 31) | 0 }) {
+export function newGame({ mission, tier = 1, loadout = {}, drop = 0, guide = false, seed = (Math.random() * 2 ** 31) | 0 }) {
   const M = MISSIONS.find((m) => m.id === mission), D = TIERS[tier];
   const G = {
     mission, tier, seed, rng: seed | 0, turn: 1, side: 'P', status: 'active', ver: R.nextVer(),
     w: M.map[0].length, h: M.map.length, tiles: [], units: [], props: [], items: [], smoke: {}, smokeN: 0, mines: [],
-    env: { sight: M.sight || 14 }, flags: {}, alarm: !!M.hot, know: {}, seen: [], met: {}, explored: [], exit: [],
+    env: { sight: M.sight || 14 }, flags: guide ? { coach: true } : {}, alarm: !!M.hot, know: {}, seen: [], met: {}, explored: [], exit: [],
     stats: {}, objectives: [], rewinds: D.rewinds, nextId: 1, log: { downs: 0, shots: 0, hits: 0, kills: 0 }, contact: false,
   };
   const spawns = [[], []];
@@ -148,7 +148,7 @@ function openDoor(G, x, y, ev) {
 export function noise(G, x, y, r, ev) {
   if (r < 4) return;
   ev.push({ t: 'noise', x, y, r });
-  if (G.units.some((u) => u.stroll)) return; // the guided demonstration doesn't wake anyone else
+  if (G.flags.coach) return; // nobody comes running during the lesson
   for (const e of G.units) {
     if (e.side !== 'E' || !active(e) || e.state === 'alert' || dist(e.x, e.y, x, y) > r) continue;
     suspect(G, e, x, y, ev);
@@ -167,7 +167,7 @@ export function alertFoe(G, e, ev, quiet) {
   ev.push({ t: 'alert', id: e.id, seen: G.seen.includes(e.id), quiet });
 }
 function raiseAlarm(G, ev, why) {
-  if (G.alarm || (G.flags.coach && G.turn < 5)) return; // the coached mission forgives early mistakes
+  if (G.alarm || G.flags.coach) return; // the lesson has no alarm
   G.alarm = true;
   for (const e of G.units) if (e.side === 'E' && active(e)) alertFoe(G, e, ev, true);
   ev.push({ t: 'alarm', why });
@@ -196,6 +196,7 @@ export function detect(G, ev) {
 export function hurt(G, u, dmg, src, ev, how) {
   if (u.dead || u.gone || u.down) return;
   if (u.mirrorUp && dmg > 0) { u.mirrorUp = false; ev.push({ t: 'mirror', id: u.id }); return; }
+  if (u.visitor && G.side === 'E') dmg = Math.min(dmg, Math.max(1, u.hp - 5)); // the lesson needs him alive for the next step
   u.hp -= dmg;
   if (src && G.stats[src.id]) G.stats[src.id].dmg += dmg;
   if (G.stats[u.id]) G.stats[u.id].taken += dmg;

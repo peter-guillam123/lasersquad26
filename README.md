@@ -6,7 +6,7 @@ It is an original game in the tradition of the 8-bit and 16-bit squad tactics cl
 
 ## Play
 
-Open `play/index.html` in a browser. It is one self-contained file and works offline. "Start here" runs a guided first mission.
+Open `play/index.html` in a browser. It is one self-contained file and works offline. "Learn to play" teaches the game in the first mission, one step at a time.
 
 ## What's in it
 
@@ -29,6 +29,8 @@ npm run sim      # win rates for the auto-player
 
 - `src/core`: the rules, AI and missions. No graphics, plain JSON state, so games can be replayed from a seed.
 - `src/view`: Three.js scenery, characters, effects and the battle director.
+- `src/view/sculpt.js`, `bodies.js`, `figures.js`: the characters. Bodies are modelled in code, then posed and animated on a skeleton.
+- `src/ui/lesson.js`: the guided mission as plain logic. `test/lesson.test.js` follows its instructions word for word and checks that they win the mission.
 - `src/ui`, `src/audio.js`, `src/main.js`: HUD, guide, synthesised sound and menus.
 - `test/browser-replay.cjs`: plays a full mission through the real interface (needs Playwright).
 

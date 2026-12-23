@@ -35,9 +35,15 @@ export class Battle {
     this.world.onBolt = () => sfx('thunder');
     this.marks = new THREE.Group(); this.stage.scene.add(this.marks);
     this.dots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.1, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false }), 60); this.dots.count = 0; this.dots.renderOrder = 2; this.dots.frustumCulled = false; this.marks.add(this.dots);
-    this.shields = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1, 0.05), new THREE.MeshBasicMaterial({ color: 0x7fe8ff, transparent: true, opacity: 0.55, depthWrite: false })); m.visible = false; m.renderOrder = 5; this.marks.add(m); return m; });
+    this.shields = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1, 0.05), new THREE.MeshBasicMaterial({ color: 0x35b8ff, transparent: true, opacity: 0.75, depthWrite: false })); m.visible = false; m.renderOrder = 5; this.marks.add(m); return m; });
     this.cursor = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.46, 4, 1, Math.PI / 4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })); this.cursor.renderOrder = 3; this.cursor.visible = false; this.marks.add(this.cursor);
     this.pin = new THREE.Group(); const pm = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xf2b632).multiplyScalar(1.8), transparent: true, opacity: 0.95 }); const pc = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 4), pm); pc.rotation.x = Math.PI; this.pin.add(pc); this.pin.visible = false; this.marks.add(this.pin);
+    // The guide's marker: a bright square on the ground with a shaft of light above it, and dots along the way there.
+    const flat = (g) => g.rotateX(-Math.PI / 2), gold = new THREE.Color(0xffc21a);
+    this.beacon = new THREE.Group(); this.beam = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 } }, vertexShader: 'varying float h; void main(){ h = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying float h; uniform float t; void main(){ float a = pow(1. - clamp(h / 2.6, 0., 1.), 2.) * (.42 + .14 * sin(t * 4.)); gl_FragColor = vec4(vec3(1., .72, .12) * a, a); }' });
+    this.pad = new THREE.Mesh(flat(new THREE.PlaneGeometry(0.94, 0.94)), new THREE.MeshBasicMaterial({ color: gold, transparent: true, opacity: 0.55, depthWrite: false })); this.pad.position.y = 0.06; const rim = new THREE.Mesh(flat(new THREE.RingGeometry(0.6, 0.7, 4, 1, Math.PI / 4)), new THREE.MeshBasicMaterial({ color: gold.clone().multiplyScalar(1.5), transparent: true, depthWrite: false, depthTest: false })); rim.position.y = 0.07;
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 2.6, 4, 1, true).rotateY(Math.PI / 4).translate(0, 1.3, 0), this.beam); this.beacon.add(this.pad, rim, col); this.pad.renderOrder = rim.renderOrder = 3; col.renderOrder = 6; this.beacon.visible = false; this.marks.add(this.beacon);
+    this.trail = new THREE.InstancedMesh(flat(new THREE.CircleGeometry(0.13, 12)), new THREE.MeshBasicMaterial({ color: gold, transparent: true, depthWrite: false }), 60); this.trail.count = 0; this.trail.renderOrder = 2; this.trail.frustumCulled = false; this.marks.add(this.trail);
     for (const u of G.units) if (!u.gone) this.addFig(u);
     for (const it of G.items) { const g = this.world.items[it.id]; if (it.taken) g.visible = false; if (it.carrier) this.carry(it.id, it.carrier); else g.position.set(it.x, 0, it.y); }
     for (const p of G.props) if (p.done && p.kind === 'cell') this.world.fixes[p.id].visible = false;
@@ -74,6 +80,7 @@ export class Battle {
     this.fog.tick(raw);
     for (const f of this.figs.values()) f.tick(dt, t);
     if (this.pin.visible) { this.pin.position.y = 1.75 + Math.sin(t * 3) * 0.12; this.pin.rotation.y = t * 1.6; }
+    if (this.beacon.visible) { this.beam.uniforms.t.value = t; this.pad.material.opacity = 0.45 + 0.2 * Math.sin(t * 4); }
     if (this.cursor.visible) this.cursor.scale.setScalar(1 + Math.sin(t * 5) * 0.03);
     const s = this.figs.get(this.sel); if (s) s.ringMat.opacity = 0.65 + 0.35 * Math.sin(t * 5);
     this.panKeys(raw); this.hud.frame();
@@ -123,7 +130,7 @@ export class Battle {
         break;
       }
       case 'face': if (f) { f.face(e.dir); if (e.ap != null) f.disp.ap = e.ap; } break;
-      case 'halt': hud.toast({ fire: 'Stopped: under fire', spotted: 'Stopped: they’ve seen you', contact: 'Stopped: enemy sighted' }[e.why]); break;
+      case 'halt': hud.toast({ fire: 'Stopped: an enemy is shooting', spotted: 'Stopped: an enemy has seen you', contact: 'Stopped: you can see a new enemy' }[e.why]); break;
       case 'bump': hud.toast('Something’s in the way.'); break;
       case 'door': this.world.door(e.x, e.y, e.open); if (this.lit(e.x, e.y)) { sfx('door'); if (e.open) await this.wait(0.1); } break;
       case 'met': if (!this.set.met[e.kind]) { this.set.met[e.kind] = 1; hud.met(e.kind); this.o.save(); } break;
@@ -159,7 +166,7 @@ export class Battle {
       case 'reload': sfx('reload'); f.lunge = 0.35; hud.pop(f, 'Reloaded', 'dim'); await this.wait(0.2); break;
       case 'force': f.face(e.dir); f.lunge = 1; sfx('hit'); await this.wait(0.4); break;
       case 'use': f.face(e.dir); f.lunge = 0.7; sfx('use'); await this.wait(0.3); break;
-      case 'pick': { if (e.shiny) { sfx('shiny'); this.world.items[e.id].visible = false; { const q = this.figs.get(e.by).root.position; this.fx.sparks(q.x, 0.6, q.z, 0xffe27a, 40, 4); } hud.banner('Something shiny', e.name, 'gold'); await this.wait(0.8); } else { sfx('pick'); this.carry(e.id, e.by); hud.pop(this.figs.get(e.by), e.name, 'gold'); await this.wait(0.3); } break; }
+      case 'pick': { if (e.shiny) { sfx('shiny'); this.world.items[e.id].visible = false; { const q = this.figs.get(e.by).root.position; this.fx.sparks(q.x, 0.6, q.z, 0xffe27a, 40, 4); } hud.banner('Hidden item found', e.name, 'gold'); await this.wait(0.8); } else { sfx('pick'); this.carry(e.id, e.by); hud.pop(this.figs.get(e.by), e.name, 'gold'); await this.wait(0.3); } break; }
       case 'drop': { const g = this.world.items[e.id]; g.removeFromParent(); this.world.root.add(g); g.scale.setScalar(1); g.userData.spin = 1; g.position.set(e.x, 0, e.y); hud.toast(`${G.items.find((q) => q.id === e.id).name} dropped.`); break; }
       case 'ability': if (f) { f.disp.ap = e.ap; hud.pop(f, ABILITIES[e.ability].name, 'good'); if (e.ability === 'kick') { f.facePoint(e.x, e.y); f.lunge = 1; await this.wait(0.2); sfx('wall'); S.shake = 0.6; } else if (e.ability === 'hack') { f.facePoint(e.x, e.y); f.cast = 1; this.fx.arc(f.muzzlePos(), V(e.x, 0.7, e.y), 0x9fe0ff); sfx('use'); await this.wait(0.3); } else if (e.ability === 'rally') { f.facePoint(e.x, e.y); f.cast = 1; sfx('heal'); this.fx.ring(e.x, e.y, 1.1, 0xf2b632, 0.6); await this.wait(0.2); } else sfx('tap'); } break;
       case 'ap': if (f) { f.disp.ap = e.ap; hud.pop(f, `+${e.plus} AP`, 'gold'); hud.live(e.id); } break;
@@ -214,7 +221,7 @@ export class Battle {
     await Promise.all(ends);
     if (q && !e.rounds.some((r) => r.hit)) this.hud.pop(q, 'Miss', 'dim');
     if (e.site) { this.fx.sparks(e.x, 0.8, e.y, 0xffd080, 14, 4); }
-    if (e.flank && e.rounds.some((r) => r.hit) && q?.side === 'E') this.hud.pop(q, 'Flanked', 'good', 1);
+    if (e.flank && e.rounds.some((r) => r.hit) && q?.side === 'E') this.hud.pop(q, 'From behind', 'good', 1);
     if (slick) { this.wait(0.35).then(() => { S.scaleT = 1; S.letterT = 0; S.rig.td = this.cam0.d; }); } else S.scaleT = 1;
     this.wait(0.5).then(() => { if (!f.dead) { f.aimT = 0; const u = G.units.find((z) => z.id === e.id); if (u) this.settleFig(f, Math.round(f.root.position.x), Math.round(f.root.position.z)); } });
     if (f.side === 'P') this.hud.live(e.id);
@@ -232,7 +239,7 @@ export class Battle {
   foes() { return this.G.units.filter((u) => u.side === 'E' && R.active(u) && this.G.seen.includes(u.id)); }
   select(id, pan) {
     const u = this.unit(id); if (!u || !R.active(u)) return;
-    this.sel = id; this.mode = null; this.tgt = null; this.touchTile = null; if (pan) this.stage.look3(u.x, u.y, {}); else this.stage.ensure(u.x, u.y, 0.7);
+    this.sel = id; this.mode = null; this.tgt = null; this.touchTile = null; if (this.coach) { /* the guide frames the view */ } else if (pan) this.stage.look3(u.x, u.y, {}); else this.stage.ensure(u.x, u.y, 0.7);
     for (const f of this.figs.values()) if (f.id !== id && f.ringMat) f.ringMat.opacity = 0.75;
     sfx('tap'); this.refresh();
   }
@@ -256,10 +263,23 @@ export class Battle {
     if (this.mode) this.over.layer(2, this.modeTiles().map((q) => [q.x, q.y, 2]));
     this.goalPin(); this.hud.render();
   }
+  /** Show whatever the guide is pointing at. */
+  drawGuide() {
+    const g = this.guide, m = g?.marks.find((q) => q.main && !q.tall); this.beacon.visible = !!m; if (m) this.beacon.position.set(m.x, 0, m.y); this.trail.count = 0; if (this.coach) { this.goal = null; this.pin.visible = false; }
+    if (g?.path) { const [id, x, y] = g.path, u = this.unit(id), r = R.reach(this.G, u, u.ap, true), p = R.pathTo(this.G, r, x, y) || [], M = new THREE.Matrix4(); p.slice(0, -1).forEach(([a, b], i) => { M.setPosition(a, 0.065, b); this.trail.setMatrixAt(i, M); }); this.trail.count = Math.max(0, p.length - 1); this.trail.instanceMatrix.needsUpdate = true; }
+  }
+  /** Bring everything the guide mentions into the part of the screen its panel doesn't cover. */
+  frame(v) {
+    const p = v.marks.map((q) => [q.x, q.y]); const w = this.unit(v.path?.[0] || v.who || ''); if (w) p.push([w.x, w.y]);
+    const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), tall = innerWidth < 720, wide = (0.57 * innerWidth) / innerHeight, sx = x1 - x0, sy = y1 - y0;
+    const d = Math.max(tall ? 17 : 14, Math.min(34, tall ? Math.max((sx + 1.8) / wide, (sy + 2.2) / 0.28) : Math.max((sx + 3.4) / (wide * 0.6), (sy + 3) / 0.44)));
+    this.stage.look3((x0 + x1) / 2 - (tall ? 0 : (0.57 * d * 172) / innerHeight), (y0 + y1) / 2 + (tall ? 0 : 0.02 * d), { d, yaw: 0, pitch: 1.05 });
+  }
   goalPin() {
+    if (this.coach) return this.drawGuide(); this.beacon.visible = false; this.trail.count = 0;
     const n = this.M.next(this.G); let p = null;
     if (n.prop) p = this.G.props.find((q) => q.id === n.prop); if (n.item) { const i = this.G.items.find((q) => q.id === n.item); if (!i.carrier) p = i; } if (n.exit) { const e = this.G.exit; p = { x: e.reduce((a, q) => a + q[0], 0) / e.length, y: e.reduce((a, q) => a + q[1], 0) / e.length }; } if (n.area) p = this.G.props.find((q) => q.id === n.via);
-    this.goal = p && { x: p.x, y: p.y }; this.pin.visible = !!p; if (p) this.pin.position.set(p.x, 1.7, p.y);
+    this.goal = p && { x: p.x, y: p.y, label: n.exit ? 'Exit' : p.name || '' }; this.pin.visible = !!p; if (p) this.pin.position.set(p.x, 1.7, p.y);
   }
   modeTiles() {
     const u = this.unit(), m = this.mode, G = this.G; if (!u || !m) return [];
@@ -270,7 +290,7 @@ export class Battle {
     if (m.kind === 'use') return m.list;
     return [];
   }
-  clearPreview() { this.dots.count = 0; this.cursor.visible = false; for (const s of this.shields) s.visible = false; this.over.layer(2); this.hud.path(null); this.hud.odds(null); }
+  clearPreview() { this.dots.count = 0; this.cursor.visible = false; for (const s of this.shields) s.visible = false; this.over.layer(2); this.hud.path(null); this.hud.odds(null); const c = !this.busy && this.coach?.v?.cover; if (c) this.showCover(...c); }
   preview() {
     const h = this.hover, u = this.unit(), G = this.G; this.clearPreview(); if (this.busy || !u || G.side !== 'P' || !h) return;
     const { x, y } = h; if (!R.inb(G, x, y)) return;
@@ -283,12 +303,16 @@ export class Battle {
     for (const [a, b] of p) { m.setPosition(a, 0.07, b); this.dots.setMatrixAt(i, m); const w = this.watch.get(R.idx(G, a, b)); this.dots.setColorAt(i++, new THREE.Color(w === 1 ? 0xff5040 : w === 2 ? 0xffb030 : 0xffffff)); if (w === 1) seen++; if (w === 2) sight++; }
     this.dots.count = i; this.dots.instanceMatrix.needsUpdate = true; if (this.dots.instanceColor) this.dots.instanceColor.needsUpdate = true;
     this.cursor.visible = true; this.cursor.position.set(x, 0.08, y);
-    let k = 0; for (const d of [0, 2, 4, 6]) { const t = R.tile(G, x + R.DIRS[d][0], y + R.DIRS[d][1]); if (!t) continue; const full = R.blocksSight(t) && t.k !== 'door', low = R.isLow(t); if (!full && !low) continue; const s = this.shields[k++], hh = full ? 0.8 : 0.42; s.visible = true; s.scale.y = hh; s.position.set(x + R.DIRS[d][0] * 0.42, hh / 2 + 0.05, y + R.DIRS[d][1] * 0.42); s.rotation.y = d % 4 === 0 ? Math.PI / 2 : 0; }
+    this.showCover(x, y);
     const left = u.ap - c, snap = WEAPONS[u.w.id].modes.snap?.ap;
     this.hud.path({ x, y, cost: c, left, opp: snap && u.w.ammo ? Math.floor(left / snap) : 0, seen, sight }); this.hud.odds({ from: { x, y }, u });
   }
+  /** Blue panels on the sides of a square that are protected. */
+  showCover(x, y) {
+    const G = this.G; let k = 0; for (const d of [0, 2, 4, 6]) { const t = R.tile(G, x + R.DIRS[d][0], y + R.DIRS[d][1]); if (!t) continue; const full = R.blocksSight(t) && t.k !== 'door', low = R.isLow(t); if (!full && !low) continue; const s = this.shields[k++], hh = full ? 0.8 : 0.42; s.visible = true; s.scale.y = hh; s.position.set(x + R.DIRS[d][0] * 0.42, hh / 2 + 0.05, y + R.DIRS[d][1] * 0.42); s.rotation.y = d % 4 === 0 ? Math.PI / 2 : 0; }
+  }
   previewMode(x, y) {
-    const m = this.mode, u = this.unit(), G = this.G; let tiles = [], note = '', ok = true;
+    const m = this.mode, u = this.unit(), G = this.G; if (m.kind === 'face') { this.cursor.visible = true; this.cursor.position.set(x, 0.08, y); return; } let tiles = [], note = '', ok = true;
     if (m.kind === 'gear' && GEAR[m.gear].throw) { const g = GEAR[m.gear]; ok = R.dist(u.x, u.y, x, y) <= g.range + 0.3 && R.clear(G, u.x, u.y, x, y) && !R.blocksSight(R.tile(G, x, y)); tiles = m.gear === 'music' ? [[x, y]] : R.blastTiles(G, x, y, g.radius); } else if (m.kind === 'fire' && m.mode === 'lob') { ok = R.dist(u.x, u.y, x, y) <= WEAPONS.kettle.range + 0.3 && R.clear(G, u.x, u.y, x, y); tiles = R.blastTiles(G, x, y, WEAPONS.kettle.blast); } else if (m.kind === 'fire' && m.mode === 'line') tiles = R.lineTiles(G, u.x, u.y, x, y, WEAPONS.hymnal.range); else { const t = this.modeTiles(); this.over.layer(2, t.map((q) => [q.x, q.y, q.x === x && q.y === y ? 1 : 2])); return; }
     this.over.layer(2, tiles.map(([a, b]) => [a, b, ok ? 1 : 3])); this.cursor.visible = true; this.cursor.position.set(x, 0.08, y);
     const hurts = m.gear === 'frag' || m.kind === 'fire', at = (q) => tiles.some(([a, b]) => a === q.x && b === q.y), pals = this.crew().filter((q) => at(q) && q !== u || (q === u && m.mode !== 'line' && at(q))), foes = this.foes().filter(at);
@@ -297,7 +321,7 @@ export class Battle {
 
   // --- actions ----------------------------------------------------------------------------------
   async do(a) {
-    if (this.busy || this.ended) return false;
+    if (this.busy || this.ended) return false; const no = this.coach?.refuse(a); if (no) { sfx('no'); this.hud.toast(no); return false; }
     const before = a.type === 'move' ? JSON.stringify(this.G) : null, r = act(this.G, a);
     if (!r.ok) { sfx('no'); this.hud.toast(r.why); return false; }
     // A move can be undone as long as it told you nothing new.
@@ -306,11 +330,11 @@ export class Battle {
     const turn = this.G.turn; await this.play(r.ev); if (this.dead || this.ended) return true;
     if (this.G.turn !== turn) { this.turnStart = JSON.stringify(this.G); this.o.autosave?.(this.G); }
     const u = this.unit(); if (!u || !R.active(u)) { const c = this.crew().find((q) => R.active(q)); if (c) this.sel = c.id; }
-    if (this.G.turn !== turn) { const c = this.unit(); if (c) this.stage.look3(c.x, c.y, {}); }
+    if (this.G.turn !== turn && !this.coach) { const c = this.unit(); if (c) this.stage.look3(c.x, c.y, {}); }
     this.refresh(); this.o.onIdle?.(); return true;
   }
   endTurn() { return this.do({ type: 'end' }); }
-  restore(json) { const r = { ...this.stage.rig }; this.unmount(); this.mount(JSON.parse(json)); this.G.ver = R.nextVer(); this.hud.crewChanged(); Object.assign(this.stage.rig, r); this.mode = this.tgt = null; this.undoState = null; if (!R.active(this.unit() || { dead: 1 })) this.sel = this.crew().find((q) => R.active(q))?.id; this.fog.now.set(this.fog.want); this.refresh(); }
+  restore(json) { const r = { ...this.stage.rig }; this.unmount(); this.mount(JSON.parse(json)); this.G.ver = R.nextVer(); if (!this.coach) delete this.G.flags.coach; this.hud.crewChanged(); Object.assign(this.stage.rig, r); this.mode = this.tgt = null; this.undoState = null; if (!R.active(this.unit() || { dead: 1 })) this.sel = this.crew().find((q) => R.active(q))?.id; this.fog.now.set(this.fog.want); this.refresh(); }
   undo() { if (this.busy || !this.undoState) return; sfx('tap'); const s = this.undoState; this.restore(s); this.hud.toast('Move undone.'); }
   rewind() {
     if (this.busy || this.G.rewinds < 1) return; const n = this.G.rewinds - 1, g = JSON.parse(this.turnStart); g.rewinds = n; g.rng = (g.rng + 7919 * (n + 1)) | 0; sfx('cloak'); const j = JSON.stringify(g); this.restore(j); this.turnStart = j; this.hud.toast(`Back to the start of the turn. ${n} rewind${n === 1 ? '' : 's'} left.`);
@@ -318,7 +342,9 @@ export class Battle {
   /** One tap or click on the world. */
   tap(h) {
     if (this.busy || this.G.side !== 'P' || this.ended) return; const G = this.G, u = this.unit(), { x, y } = h; if (!R.inb(G, x, y)) return;
+    if (this.coach && !this.mode) { const w = h.unit && this.unit(h.unit), no = this.coach.refuse(w && w.side === 'P' ? { type: 'select', unit: w.id } : w ? { type: 'target', unit: w.id } : { type: 'move', unit: u?.id, x, y }); if (no) { sfx('no'); this.hud.toast(no); return; } }
     const touch = this.touching, again = this.touchTile && this.touchTile[0] === x && this.touchTile[1] === y;
+    if (this.mode?.kind === 'face') { this.mode = null; if (x === u.x && y === u.y) this.refresh(); else this.faceTo(h); return; }
     if (this.mode && u) {
       const m = this.mode, free = (m.kind === 'gear' && GEAR[m.gear].throw) || m.kind === 'fire';
       if (free) { if (touch && !again) { this.touchTile = [x, y]; this.hover = h; this.preview(); this.hud.confirm(() => this.tap(h)); return; } this.touchTile = null; return void this.do(m.kind === 'gear' ? { type: 'gear', unit: u.id, gear: m.gear, x, y } : { type: 'fire', unit: u.id, mode: m.mode, x, y }); }
@@ -332,18 +358,22 @@ export class Battle {
     if (this.tgt) { this.tgt = null; this.refresh(); return; }
     if (!u) return;
     const t = R.tile(G, x, y), p = usable(G, u).find((q) => q.x === x && q.y === y); if (p) return void this.do({ type: 'use', unit: u.id, prop: p.id });
-    if (t.k === 'barrel' && WEAPONS[u.w.id].modes.snap && R.clear(G, u.x, u.y, x, y)) { if (this.barrel !== `${x},${y}`) { this.barrel = `${x},${y}`; this.hud.toast('Click the barrel again to shoot it.'); return; } this.barrel = null; return void this.do({ type: 'fire', unit: u.id, mode: 'snap', x, y }); }
-    const lock = lockedDoors(G, u).find((q) => q.x === x && q.y === y); if (lock) { this.hud.toast('Locked. Use the Force lock button, or Joy’s ram, or Silver’s key.'); return; }
+    if (t.k === 'barrel' && WEAPONS[u.w.id].modes.snap && R.clear(G, u.x, u.y, x, y)) { if (this.barrel !== `${x},${y}`) { this.barrel = `${x},${y}`; this.hud.toast('Click the barrel again to shoot it. It will explode.'); return; } this.barrel = null; return void this.do({ type: 'fire', unit: u.id, mode: 'snap', x, y }); }
+    const lock = lockedDoors(G, u).find((q) => q.x === x && q.y === y); if (lock) { this.hud.toast('Locked. Use the Force lock button. Joy and Silver can also open it with their abilities.'); return; }
     const c = this.reach?.cost[R.idx(G, x, y)]; if (c == null || c <= 0 || this.reach.block[R.idx(G, x, y)]) { if (touch) { this.hover = null; this.touchTile = null; this.clearPreview(); } return; }
     if (touch && !again) { this.touchTile = [x, y]; this.hover = h; this.preview(); this.hud.confirm(() => this.tap(h)); return; }
     this.touchTile = null; this.do({ type: 'move', unit: u.id, x, y });
   }
   faceTo(h) { const u = this.unit(); if (!u || this.busy) return; const d = R.dirTo(u.x, u.y, h.x, h.y); if (h.x !== u.x || h.y !== u.y) this.do({ type: 'face', unit: u.id, dir: d }); }
   at(px, py) {
-    let best = null, bd = touchy() ? 40 : 30;
-    for (const u of this.G.units) { if (!R.active(u)) continue; const f = this.figs.get(u.id); if (!f?.root.visible) continue; const p = this.stage.project(f.root.position.x, 0.6, f.root.position.z), d = Math.hypot(p.x - px, p.y - py); if (d < bd) { bd = d; best = u; } }
+    const g = this.stage.pick(px, py, 0); let x = Math.round(g.x), y = Math.round(g.z), best = null, bd = 1;
+    // A person counts as clicked when the pointer is on their body, however far the view is zoomed out.
+    const S = this.stage, mark = this.guide?.marks.find((m) => m.main && !m.tall && m.x === x && m.y === y);
+    if (!mark) for (const u of this.G.units) {
+      if (!R.active(u)) continue; const f = this.figs.get(u.id); if (!f?.root.visible) continue; const q = f.root.position, a = S.project(q.x, 0, q.z), b = S.project(q.x, f.h, q.z), side = S.project(q.x + 0.4, 0.6, q.z), mid = S.project(q.x, 0.6, q.z);
+      const dx = b.x - a.x, dy = b.y - a.y, k = Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(a.x + dx * k - px, a.y + dy * k - py) / Math.max(touchy() ? 20 : 11, Math.hypot(side.x - mid.x, side.y - mid.y)); if (d < bd) { bd = d; best = u; }
+    }
     if (best && !(this.mode && this.mode.kind !== 'ability')) return { x: best.x, y: best.y, unit: best.id };
-    const g = this.stage.pick(px, py, 0); let x = Math.round(g.x), y = Math.round(g.z);
     // Clicking the visible top or face of a prop should count as clicking the prop.
     for (const h of [0.9, 0.5]) { const q = this.stage.pick(px, py, h), a = Math.round(q.x), b = Math.round(q.z); if (this.G.props.some((p) => p.x === a && p.y === b)) { x = a; y = b; break; } }
     return { x, y };
@@ -376,5 +406,5 @@ export class Battle {
   zoom(d) { const r = this.stage.rig; r.td = Math.max(8, Math.min(38, r.td + d)); }
   turnCam(s) { const r = this.stage.rig; r.tyaw = (Math.round(r.tyaw / (Math.PI / 4)) + s) * (Math.PI / 4); this.moved = (this.moved || 0) + 0.5; }
   topDown() { const r = this.stage.rig; r.tpitch = r.tpitch > 1.3 ? 1.05 : 1.52; sfx('tap'); }
-  toggleThreats() { this.threats = !this.threats; this.hud.toast(this.threats ? 'Showing watched ground' : 'Hiding watched ground'); this.refresh(); }
+  toggleThreats() { this.threats = !this.threats; this.hud.toast(this.threats ? 'Showing the squares enemies can see' : 'Hiding the squares enemies can see'); this.refresh(); }
 }

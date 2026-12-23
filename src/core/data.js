@@ -7,28 +7,28 @@ export const WEAPONS = {
   // --- Magpie arsenal ---
   carbine: { name: 'Lineman', kind: 'Carbine', cost: 60, dmg: [7, 10], opt: 9, fall: 4, mag: 12, noise: 12, snd: 'rifle', tracer: 0x7fe8ff,
     modes: { snap: { ap: 6, acc: 66 }, aimed: { ap: 10, acc: 92 }, burst: { ap: 9, acc: 50, shots: 3 } },
-    blurb: 'Does everything, complains about nothing. Good at any range.' },
+    blurb: 'A good all-round gun at any range.' },
   smg: { name: 'Wasp', kind: 'Submachine gun', cost: 50, dmg: [4, 7], opt: 5, fall: 6, mag: 16, noise: 10, snd: 'smg', tracer: 0xffe27a,
     modes: { snap: { ap: 5, acc: 72 }, burst: { ap: 7, acc: 60, shots: 4 } },
-    blurb: 'Cheap to fire, so it reacts more often. Bursts pin people down.' },
+    blurb: 'Low AP cost, so it can use opportunity fire more often. Burst fire pins enemies.' },
   rifle: { name: 'Long Tom', kind: 'Marksman rifle', cost: 90, dmg: [13, 17], opt: 18, fall: 1, near: 4, mag: 5, noise: 14, snd: 'sniper', tracer: 0xd6b8ff,
     modes: { snap: { ap: 8, acc: 58 }, aimed: { ap: 12, acc: 104 } },
-    blurb: 'One shot, one apology. Clumsy up close.' },
+    blurb: 'High damage at long range. Poor up close.' },
   scatter: { name: 'Doorbell', kind: 'Scattergun', cost: 55, dmg: [13, 19], opt: 3, fall: 13, mag: 4, noise: 13, snd: 'shotgun', tracer: 0xffb36b, push: 1, wreck: 14,
     modes: { snap: { ap: 7, acc: 88 } },
-    blurb: 'Knocks people back a tile. Mind the edge. Or don’t.' },
+    blurb: 'High damage up close. Pushes the target back one square, which can knock them off an edge.' },
   pistol: { name: 'Whisper', kind: 'Silenced pistol', cost: 40, dmg: [6, 9], opt: 6, fall: 6, mag: 8, noise: 2, snd: 'silent', tracer: 0xbfffd8,
     modes: { snap: { ap: 5, acc: 78 }, aimed: { ap: 8, acc: 100 } },
-    blurb: 'Barely louder than a cough. Lovely on people who haven’t noticed you.' },
+    blurb: 'Very quiet. Double damage to enemies who have not seen you, like every gun.' },
   kettle: { name: 'Kettle', kind: 'Grenade launcher', cost: 100, dmg: [9, 13], opt: 12, fall: 0, mag: 3, noise: 16, snd: 'thump', blast: 1.9, range: 12,
     modes: { lob: { ap: 10, acc: 100 } },
-    blurb: 'Lobs a shell over walls you can see past. Opens rooms the hard way.' },
+    blurb: 'Fires an exploding shell. Breaks walls and cover.' },
   hymnal: { name: 'Hymnal', kind: 'Beam cutter', cost: 120, dmg: [11, 15], opt: 12, fall: 0, mag: 3, noise: 12, snd: 'beam', tracer: 0xff5fb0, range: 12, unlock: 'cold',
     modes: { line: { ap: 12, acc: 100 } },
-    blurb: 'Never misses. Burns through everyone in a line, and the wall behind them.' },
+    blurb: 'Never misses. Hits everyone in a straight line and cuts through walls.' },
   cradle: { name: 'Cat’s Cradle', kind: 'Arc projector', cost: 95, dmg: [7, 11], opt: 6, fall: 7, mag: 6, noise: 9, snd: 'arc', tracer: 0x86a8ff, chain: 2, unlock: 'orchard',
     modes: { snap: { ap: 7, acc: 90 } },
-    blurb: 'Lightning jumps to two more targets. Double damage to machines.' },
+    blurb: 'Hits up to two more enemies near the target. Double damage to machines.' },
   none: { name: 'Unarmed', kind: '', cost: 0, dmg: [0, 0], opt: 1, fall: 0, mag: 0, noise: 0, modes: {}, hidden: true, blurb: '' },
 
   // --- Perpetua issue ---
@@ -49,28 +49,28 @@ export const WEAPONS = {
 
 export const MODE_NAMES = { snap: 'Snap', aimed: 'Aimed', burst: 'Burst', lob: 'Lob', line: 'Cut' };
 export const MODE_HINTS = {
-  snap: 'Quick and cheap. This is what opportunity fire uses.',
-  aimed: 'Slower, far more accurate.',
-  burst: 'Several rounds. Pins the target: no opportunity fire, and fewer AP next turn.',
-  lob: 'Arcs over cover. Hits everything in the blast, friends included.',
-  line: 'Always hits. Burns through every person and wall along the line.',
+  snap: 'Costs the least AP. Opportunity fire uses this.',
+  aimed: 'Costs more AP and is far more accurate.',
+  burst: 'Several shots. Pins the target, so it cannot use opportunity fire and has less AP next turn.',
+  lob: 'Goes over cover. Hurts everyone in the blast, including your own people.',
+  line: 'Always hits. Damages every person and wall in the line.',
 };
 
 export const GEAR = {
-  frag: { name: 'Frag grenade', cost: 20, range: 8, radius: 1.9, dmg: [10, 14], throw: true, blurb: 'Hurts people and removes their cover.' },
-  smoke: { name: 'Smoke grenade', cost: 12, range: 8, radius: 1.9, throw: true, blurb: 'Nobody sees through it for two turns. Cross open ground safely.' },
-  dazzler: { name: 'Dazzler', cost: 15, range: 8, radius: 2.3, throw: true, blurb: 'Blinds and pins. Cancels their opportunity fire.' },
-  music: { name: 'Music box', cost: 10, range: 9, radius: 0.5, throw: true, blurb: 'Plays a tune. Unalerted guards nearby go to look at it.' },
-  medkit: { name: 'Medkit', cost: 18, blurb: 'Heals 14, or gets a downed Magpie back up.' },
-  breach: { name: 'Breach charge', cost: 18, blurb: 'Stick it on an adjacent wall. Blows inward, away from you.' },
-  mine: { name: 'Shock mine', cost: 15, blurb: 'Goes off when an enemy comes next to it.' },
+  frag: { name: 'Frag grenade', cost: 20, range: 8, radius: 1.9, dmg: [10, 14], throw: true, blurb: 'Explodes. Hurts everyone nearby and destroys cover.' },
+  smoke: { name: 'Smoke grenade', cost: 12, range: 8, radius: 1.9, throw: true, blurb: 'Nobody can see through the smoke for two turns.' },
+  dazzler: { name: 'Dazzler', cost: 15, range: 8, radius: 2.3, throw: true, blurb: 'Stops enemies nearby from using opportunity fire.' },
+  music: { name: 'Music box', cost: 10, range: 9, radius: 0.5, throw: true, blurb: 'Makes a noise. Guards who have not seen you walk over to look.' },
+  medkit: { name: 'Medkit', cost: 18, blurb: 'Heals 14, or gets someone who is down back up.' },
+  breach: { name: 'Breach charge', cost: 18, blurb: 'Blows a hole in the wall next to you. The blast goes away from you.' },
+  mine: { name: 'Shock mine', cost: 15, blurb: 'Shocks the first enemy who walks next to it.' },
 };
 
 export const ARMOUR = {
-  coat: { name: 'Night coat', cost: 0, armour: 0, ap: 2, blurb: 'No protection, but +2 AP.' },
+  coat: { name: 'Night coat', cost: 0, armour: 0, ap: 2, blurb: 'No protection. +2 AP.' },
   vest: { name: 'Plated vest', cost: 25, armour: 2, ap: 0, blurb: 'Stops 2 damage from the front and sides.' },
   shell: { name: 'Siege shell', cost: 50, armour: 4, ap: -2, blurb: 'Stops 4 damage from the front and sides. −2 AP.' },
-  mirror: { name: 'Mirror coat', cost: 45, armour: 1, ap: 1, mirror: true, unlock: 'train', blurb: 'The first hit you take each turn slides right off.' },
+  mirror: { name: 'Mirror coat', cost: 45, armour: 1, ap: 1, mirror: true, unlock: 'train', blurb: 'The first hit you take each turn does no damage.' },
 };
 
 export const CREW = {
@@ -95,25 +95,25 @@ export const CREW = {
 };
 
 export const ABILITIES = {
-  rally: { name: 'On your feet', ap: 4, cd: 3, target: 'ally', range: 9, blurb: 'Give a nearby Magpie 8 more AP, right now.' },
-  vanish: { name: 'Vanish', ap: 5, cd: 4, target: 'self', blurb: 'Invisible until your next turn starts, or until you attack.' },
-  kick: { name: 'Battering ram', ap: 6, cd: 2, target: 'wall', blurb: 'Smash straight through an adjacent wall, crate or locked door. No charge needed.' },
-  breath: { name: 'Held breath', ap: 2, cd: 2, target: 'self', blurb: 'The next shot ignores cover and gets +20 to hit.' },
-  hack: { name: 'Skeleton key', ap: 6, cd: 2, target: 'machine', range: 9, blurb: 'Turn a machine to your side, or work a terminal or lock from up to 9 tiles away.' },
+  rally: { name: 'Give AP', ap: 4, cd: 3, target: 'ally', range: 9, blurb: 'Give a nearby crew member 8 more AP now.' },
+  vanish: { name: 'Vanish', ap: 5, cd: 4, target: 'self', blurb: 'Enemies cannot see you until your next turn, or until you attack.' },
+  kick: { name: 'Break wall', ap: 6, cd: 2, target: 'wall', blurb: 'Break the wall, crate or locked door next to you.' },
+  breath: { name: 'Steady aim', ap: 2, cd: 2, target: 'self', blurb: 'Your next shot ignores cover and is 20 more likely to hit.' },
+  hack: { name: 'Hack', ap: 6, cd: 2, target: 'machine', range: 9, blurb: 'Take control of a machine, or use a computer or lock, up to 9 squares away.' },
 };
 
 export const FOES = {
-  guard: { name: 'Bailiff', hp: 17, ap: 16, aim: 0, armour: 1, weapon: 'service', role: 'line', blurb: 'Standard Perpetua muscle.' },
-  warden: { name: 'Shieldbearer', hp: 18, ap: 14, aim: 0, armour: 1, weapon: 'sidearm', role: 'push', shield: true, blurb: 'Shrugs off almost everything from the front. Get round the side, or use explosives.' },
-  longcoat: { name: 'Auditor', hp: 14, ap: 16, aim: 4, armour: 0, weapon: 'longrifle', role: 'snipe', blurb: 'Long range, hits hard. Fragile. Smoke ruins their day.' },
-  hound: { name: 'Repo hound', hp: 13, ap: 22, aim: 0, armour: 1, weapon: 'jaws', role: 'rush', machine: true, blurb: 'Fast, has to reach you to bite. Opportunity fire is the answer.' },
-  turret: { name: 'Sentry', hp: 22, ap: 14, aim: 0, armour: 2, weapon: 'turretgun', role: 'static', machine: true, still: true, blurb: 'Can’t move and can’t see behind itself. Silver can turn it.' },
-  ox: { name: 'Enforcer', hp: 36, ap: 13, aim: 0, armour: 3, weapon: 'rotary', role: 'push', blurb: 'Slow, armoured, very loud. Flank to ignore the armour.' },
-  registrar: { name: 'The Registrar', hp: 58, ap: 17, aim: 4, armour: 3, weapon: 'gavel', role: 'push', boss: true, blurb: 'Perpetua’s head of collections, in person.' },
+  guard: { name: 'Guard', hp: 17, ap: 16, aim: 0, armour: 1, weapon: 'service', role: 'line', blurb: 'The most common enemy. Carries a rifle.' },
+  warden: { name: 'Shield guard', hp: 18, ap: 14, aim: 0, armour: 1, weapon: 'sidearm', role: 'push', shield: true, blurb: 'The shield stops most shots from the front. Attack from the side or behind, or use explosives.' },
+  longcoat: { name: 'Sniper', hp: 14, ap: 16, aim: 4, armour: 0, weapon: 'longrifle', role: 'snipe', blurb: 'Long range and high damage, but easy to defeat. Smoke blocks the view.' },
+  hound: { name: 'Robot dog', hp: 13, ap: 22, aim: 0, armour: 1, weapon: 'jaws', role: 'rush', machine: true, blurb: 'Fast, but can only attack when next to you. Leave AP for opportunity fire.' },
+  turret: { name: 'Gun turret', hp: 22, ap: 14, aim: 0, armour: 2, weapon: 'turretgun', role: 'static', machine: true, still: true, blurb: 'Cannot move, and cannot see behind itself. Silver can take control of it.' },
+  ox: { name: 'Heavy guard', hp: 36, ap: 13, aim: 0, armour: 3, weapon: 'rotary', role: 'push', blurb: 'Slow, with thick armour. Attacks from behind ignore the armour.' },
+  registrar: { name: 'The Registrar', hp: 58, ap: 17, aim: 4, armour: 3, weapon: 'gavel', role: 'push', boss: true, blurb: 'The leader. A lot of health and a powerful gun.' },
 };
 
 export const TIERS = [
-  { id: 0, name: 'Hatchling', blurb: 'The core job. Forgiving enemies, tougher crew, three rewinds.', foeHp: 0.8, foeAim: -12, foeAp: -2, crewHp: 1.25, rewinds: 3, purse: 1.2 },
-  { id: 1, name: 'Fledged', blurb: 'An extra objective, a fair fight, one rewind. The intended way to play.', foeHp: 1, foeAim: -3, foeAp: 0, crewHp: 1.05, rewinds: 1, purse: 1 },
-  { id: 2, name: 'Corvid', blurb: 'Every objective, more of them, no rewinds. Bring a plan.', foeHp: 1.1, foeAim: 3, foeAp: 0, crewHp: 1, rewinds: 0, purse: 1 },
+  { id: 0, name: 'Easy', blurb: 'Weaker enemies, more health for your people, three rewinds.', foeHp: 0.8, foeAim: -12, foeAp: -2, crewHp: 1.25, rewinds: 3, purse: 1.2 },
+  { id: 1, name: 'Normal', blurb: 'One extra objective and one rewind.', foeHp: 1, foeAim: -3, foeAp: 0, crewHp: 1.05, rewinds: 1, purse: 1 },
+  { id: 2, name: 'Hard', blurb: 'All objectives, stronger enemies and no rewinds.', foeHp: 1.1, foeAim: 3, foeAp: 0, crewHp: 1, rewinds: 0, purse: 1 },
 ];

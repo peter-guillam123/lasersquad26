@@ -209,19 +209,19 @@ export function shotOdds(G, a, b, mode, from = a, opts = {}) {
   const flank = !b.still || !unaware ? facingAway(b, from.x, from.y) : true;
   if (mode === 'line') return { pct: 100, parts, flank, unaware, dmg: W.dmg, shots: 1, d };
   add('Skill', a.aim);
-  if (d > W.opt) add('Range', -Math.round((d - W.opt) * W.fall));
+  if (d > W.opt) add('Distance', -Math.round((d - W.opt) * W.fall));
   if (W.near && d < W.near) add('Too close', -22);
   if (!a.steady) {
     let c = s.n === 3 ? 0 : s.n === 2 ? 15 : 30;
     const lo = d >= 1.6 ? (s.low >= 2 ? 30 : s.low === 1 ? 15 : 0) : 0;
     c = Math.min(45, c + lo);
     add('Cover', -c);
-  } else add('Held breath', 20);
-  if (unaware) add('Unaware', 20); else if (flank) add('Flanked', 15);
+  } else add('Steady aim', 20);
+  if (unaware) add('Unaware', 20); else if (flank) add('From behind', 15);
   if (a.dazed) add('Dazzled', -30);
-  if (a.side === 'E' && G.env.beam != null && inBeam(G, from.x, from.y)) add('Lamp glare', -15);
-  if (a.focus && a.side === 'P') add('Finding range', a.focus);
-  if (opts.reaction) add('Reaction', -8);
+  if (a.side === 'E' && G.env.beam != null && inBeam(G, from.x, from.y)) add('In the beam', -15);
+  if (a.focus && a.side === 'P') add('After a miss', a.focus);
+  if (opts.reaction) add('Quick shot', -8);
   if (b.stroll) add('In the open', 20);
   return { pct: Math.max(5, Math.min(100, Math.round(p))), parts, flank, unaware, dmg: W.dmg, shots: m.shots || 1, d };
 }

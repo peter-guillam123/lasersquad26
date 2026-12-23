@@ -13,14 +13,21 @@ export { damp };
 const white = new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat); white.needsUpdate = true;
 export const fogU = { uFog: { value: white }, uFogSize: { value: new THREE.Vector2(1, 1) }, uFogTint: { value: new THREE.Color(0x10182c) }, uTime: { value: 0 } };
 /** Darken anything the crew cannot see. Works on every built-in material. */
-export function fogged(mat, { rim = 0, extra } = {}) {
+export function fogged(mat, { rim = 0, extra, ink = false } = {}) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, fogU, extra || {});
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;${ink ? '\nattribute vec2 aX; varying vec2 vX;' : ''}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;${ink ? 'vX = aX;' : ''}`);
     let f = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vWp; uniform sampler2D uFog; uniform vec2 uFogSize; uniform vec3 uFogTint; uniform float uTime;${extra ? '\nuniform float uFlash; uniform float uGhost;' : ''}`);
+varying vec3 vWp; uniform sampler2D uFog; uniform vec2 uFogSize; uniform vec3 uFogTint; uniform float uTime;${ink ? ' varying vec2 vX;' : ''}${extra ? '\nuniform float uFlash; uniform float uGhost;' : ''}`);
+    // Characters: a crisp rim, an oil-on-water sheen on dark cloth, and painted lights.
+    const inked = `gl_FragColor.rgb = min(gl_FragColor.rgb, vColor.rgb * 1.06 + .03);
+      { vec3 vd = normalize(vViewPosition); float nv = saturate(dot(normal, vd)), e = 1.0 - nv; vec3 wn = inverseTransformDirection(normal, viewMatrix);
+        float sh = smoothstep(.30, .40, e) * (1.0 - smoothstep(.62, .74, e)) * vX.x; gl_FragColor.rgb += mix(vec3(.02,.30,.34), vec3(.26,.10,.46), smoothstep(.40, .62, e)) * sh * .55;
+        gl_FragColor.rgb += smoothstep(.60, .68, e) * (.25 + .75 * saturate(wn.y + .35)) * vec3(.34,.42,.62) * .55;
+        gl_FragColor.rgb = mix(min(gl_FragColor.rgb, vec3(.86)), vColor.rgb, vX.y); }`;
     const body = `
+      ${ink ? inked : sh.fragmentShader.includes('totalEmissiveRadiance') ? 'gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(.9) + totalEmissiveRadiance * 8.0);' : ''}
       ${rim ? `{ vec3 vd = normalize(vViewPosition); float rm = pow(1.0 - saturate(dot(normal, vd)), 2.5); gl_FragColor.rgb += rm * vec3(.35,.5,.75) * ${rim.toFixed(2)}; }` : ''}
       ${extra ? 'gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(3.0, 2.4, 2.0), uFlash); if (uGhost > .01) { float gl = .5 + .5 * sin(vWp.y * 40.0 - uTime * 6.0); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.15,1.1,.95) * (.35 + .5 * gl), uGhost); }' : ''}
       { vec2 fuv = (vWp.xz + .5) / uFogSize; float fg = 1.0;
@@ -31,7 +38,7 @@ varying vec3 vWp; uniform sampler2D uFog; uniform vec2 uFogSize; uniform vec3 uF
     f = f.replace('#include <tonemapping_fragment>', body);
     sh.fragmentShader = f;
   };
-  mat.customProgramCacheKey = () => `fog${rim}${extra ? 1 : 0}`;
+  mat.customProgramCacheKey = () => `fog${rim}${extra ? 1 : 0}${ink ? 1 : 0}`;
   return mat;
 }
 export class Fog {

@@ -24,14 +24,14 @@ export class Hideout {
     // Magpies wheeling across the moon.
     this.birds = []; for (let i = 0; i < 7; i++) { const b = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0x0c0a1c, side: THREE.DoubleSide, fog: false }), wh = new THREE.MeshBasicMaterial({ color: 0xf2f2f8, side: THREE.DoubleSide, fog: false }); const wing = (s) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.25, 0, 0, -0.25, s * 1.2, 0, 0], 3)); const q = new THREE.Mesh(g, m), t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute([s * 0.7, 0.01, 0.1, s * 0.7, 0.01, -0.1, s * 1.2, 0.01, 0], 3)); const p = new THREE.Group(); p.add(q, new THREE.Mesh(t, wh)); b.add(p); return p; }; b.userData = { l: wing(-1), r: wing(1), a: i * 0.9, r0: 5 + hh(i) * 6, y: 8 + hh(i + 3) * 6, v: 0.16 + hh(i + 5) * 0.12 }; const body = new THREE.Mesh(new THREE.ConeGeometry(0.1, 1.3, 5), m); body.rotation.x = Math.PI / 2; b.add(body); this.root.add(b); this.birds.push(b); }
     this.lamp = new THREE.PointLight(0xffb060, 26, 13, 1.7); this.lamp.position.set(0, 3, 1.5); this.root.add(this.lamp);
-    this.figs = {}; this.line = ['sorrow', 'secret', 'gold', 'joy', 'silver']; this.line.forEach((id, i) => { const f = new Figure({ id, kind: id, x: 0, y: 0, dir: 2, w: { id: kits[id]?.weapon || CREW[id].kit.weapon } }); f.root.position.set((i - 2) * 1.25, 0, i % 2 ? 0.1 : -0.35); f.yaw = f.yawT = (2 - i) * 0.09; this.root.add(f.root); this.figs[id] = f; });
+    this.figs = {}; this.line = ['sorrow', 'secret', 'gold', 'joy', 'silver']; this.line.forEach((id, i) => { const f = new Figure({ id, kind: id, x: 0, y: 0, dir: 2, w: { id: kits[id]?.weapon || CREW[id].kit.weapon } }); f.root.position.set((i - 2) * 1.25, 0, i % 2 ? 0.1 : -0.35); f.yaw = f.yawT = (2 - i) * 0.09; f.hero = f.heroT = 1; this.root.add(f.root); this.figs[id] = f; });
     this.tick = (dt, raw, t) => { for (const i in this.figs) this.figs[i].tick(dt, t); for (const b of this.birds) { const u = b.userData, a = u.a + t * u.v; b.position.set(6 + Math.cos(a) * u.r0 * 1.6, u.y + Math.sin(t * 0.7 + u.a) * 0.5 - 3, -42 + Math.sin(a) * u.r0); b.rotation.y = -a; const w = Math.sin(t * 9 + u.a * 5) * 0.55; u.l.rotation.z = -w; u.r.rotation.z = w; } };
     stage.ticks.add(this.tick);
   }
   view(name, id) {
     const tall = innerWidth < innerHeight, n = innerWidth < 1000; const s = this.s;
     for (const i in this.figs) this.figs[i].aimT = 0;
-    if (name === 'crew' && this.figs[id]) { const p = this.figs[id].root.position; s.look3(p.x + (tall ? 0 : 0.62), 0, { d: tall ? 7.5 : 4.3, pitch: 0.12, yaw: 0, y: tall ? -0.35 : 0.72 }); } else if (name === 'title') s.look3(tall ? 0 : n ? -1.6 : -1.75, 0, { d: tall ? 13 : 10.6, pitch: 0.06, yaw: 0, y: tall ? 0.3 : 1.55 }); else s.look3(-3, 0, { d: 15, pitch: 0.1, yaw: 0.35, y: 3 });
+    if (name === 'crew' && this.figs[id]) { const p = this.figs[id].root.position; s.look3(p.x + (tall ? 0 : 0.62), 0, { d: tall ? 7.9 : 4.6, pitch: 0.1, yaw: 0, y: tall ? -0.35 : 0.82 }); } else if (name === 'title') s.look3(tall ? 0 : n ? -1.5 : -1.55, 0, { d: tall ? 12 : 10.3, pitch: 0.06, yaw: 0, y: tall ? 0.3 : 1.35 }); else s.look3(-3, 0, { d: 15, pitch: 0.1, yaw: 0.35, y: 3 });
   }
   equip(id, w) { this.figs[id]?.arm(w); if (this.figs[id]) this.figs[id].lunge = 0.4; }
   dispose() { this.s.ticks.delete(this.tick); this.s.scene.remove(this.root); }
@@ -43,6 +43,6 @@ export function portraits(ids) {
   try { r = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch { return out; }
   r.setSize(128, 128, false); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.35;
   const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 30), sun = new THREE.DirectionalLight(0xffffff, 3); sun.position.set(-2, 3, 4); s.add(sun, new THREE.HemisphereLight(0xc8d4ff, 0x443355, 1.8));
-  for (const [id, w] of ids) { const f = new Figure({ id, kind: id, x: 0, y: 0, dir: 2, w: { id: w } }); f.yaw = f.yawT = 0.35; f.tick(0.016, 0); s.add(f.root); const y = f.q ? 0.5 : f.tq ? 0.55 : f.h * 0.86, d = f.q ? 2.7 : f.tq ? 2.5 : 1.75 * (f.h / 1.32); cam.position.set(0, y + 0.18, d); cam.lookAt(0, y, 0); r.render(s, cam); out[id] = c.toDataURL('image/png'); s.remove(f.root); }
+  for (const [id, w] of ids) { const f = new Figure({ id, kind: id, x: 0, y: 0, dir: 2, w: { id: w } }); f.yaw = f.yawT = 0.35; f.tick(0.016, 0); s.add(f.root); const y = f.q ? 0.5 : f.tq ? 0.6 : f.h * (id === 'longcoat' ? 0.86 : 0.87), d = f.q ? 2.6 : f.tq ? 2.5 : 1.55 * (f.h / 1.56); f.gun?.position.set(9, 0, 0); cam.position.set(0, y + 0.1, d); cam.lookAt(0, y, 0); r.render(s, cam); out[id] = c.toDataURL('image/png'); s.remove(f.root); }
   r.dispose(); r.forceContextLoss?.(); return out;
 }
