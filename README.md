@@ -6,7 +6,7 @@ It is an original game in the tradition of the 8-bit and 16-bit squad tactics cl
 
 ## Play
 
-Open `play/index.html` in a browser. It is one self-contained file and works offline. "Learn to play" teaches the game in the first mission, one step at a time.
+Play it at https://peter-guillam123.github.io/lasersquad26/, or open `play/index.html` in a browser. It is one self-contained file and works offline. "Learn to play" teaches the game in the first mission, one step at a time.
 
 ## What's in it
 
